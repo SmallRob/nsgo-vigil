@@ -14,8 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/nsgo-dev/nsgo-vigil/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/nsgo-dev/nsgo-vigil/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/nsgo-dev/nsgo-vigil/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/nsgo-dev/nsgo-vigil?sort=semver"></a>
+  <a href="https://github.com/SmallRob/nsgo-vigil/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SmallRob/nsgo-vigil/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/SmallRob/nsgo-vigil/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/nsgo-dev/nsgo-vigil?sort=semver"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/nsgo-dev/nsgo-vigil"></a>
   <img alt="Go" src="https://img.shields.io/badge/Go-1.27.5-00ADD8?logo=go&logoColor=white">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
@@ -27,6 +27,19 @@ Vigil is a native desktop application built on [NSGo](https://github.com/nsgo-de
 - **Servers** — live resource monitoring, replay snapshots, per-application usage and system diagnostics for the local server, plus read-only SSH monitoring of remote Linux hosts and a browser dashboard.
 
 Both halves live behind one shell: one window, one sidebar, one theme toggle, one tray icon and one settings dialog. No account, no telemetry and no built-in password.
+
+
+## Screenshots
+
+| Desktop — server fleet | Web dashboard — overview |
+| --- | --- |
+| ![Vigil desktop — server fleet overview](docs/assets/screenshots/desktop-fleet-overview.png) | ![Vigil web dashboard — overview](docs/assets/screenshots/web-overview-dark.png) |
+
+| Web dashboard — real-time monitor | Web dashboard — trends and replay |
+| --- | --- |
+| ![Vigil web dashboard — real-time monitor](docs/assets/screenshots/web-realtime-dark.png) | ![Vigil web dashboard — trends and replay](docs/assets/screenshots/web-trends-dark.png) |
+
+<sub>Screenshots use synthetic demo data (host `demo-server`, example processes).</sub>
 
 ## Features
 
@@ -75,7 +88,7 @@ The server's deep Windows counters (commit charge, handles, per-process I/O, for
 
 ### Desktop app
 
-Prebuilt packages are published on [Releases](https://github.com/nsgo-dev/nsgo-vigil/releases). To build from source you need Go 1.27.5 (the repository is a Go workspace; NSGo v0.8.0 is pinned as a Go tool in `apps/vigil/go.mod`):
+Prebuilt packages are published on [Releases](https://github.com/SmallRob/nsgo-vigil/releases). To build from source you need Go 1.27.5 (the repository is a Go workspace; NSGo v0.8.0 is pinned as a Go tool in `apps/vigil/go.mod`):
 
 ```bash
 go test ./apps/vigil/...

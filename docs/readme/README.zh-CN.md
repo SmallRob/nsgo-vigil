@@ -14,8 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/nsgo-dev/nsgo-vigil/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/nsgo-dev/nsgo-vigil/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://github.com/nsgo-dev/nsgo-vigil/releases"><img alt="最新发布" src="https://img.shields.io/github/v/release/nsgo-dev/nsgo-vigil?sort=semver"></a>
+  <a href="https://github.com/SmallRob/nsgo-vigil/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SmallRob/nsgo-vigil/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/SmallRob/nsgo-vigil/releases"><img alt="最新发布" src="https://img.shields.io/github/v/release/nsgo-dev/nsgo-vigil?sort=semver"></a>
   <a href="../../LICENSE"><img alt="许可证" src="https://img.shields.io/github/license/nsgo-dev/nsgo-vigil"></a>
   <img alt="Go" src="https://img.shields.io/badge/Go-1.27.5-00ADD8?logo=go&logoColor=white">
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
@@ -27,6 +27,19 @@ Vigil 是基于 [NSGo](https://github.com/nsgo-dev/nsgo) 构建的原生桌面�
 - **服务器**——本机服务器的实时资源监控、趋势回放、应用使用时长与系统诊断，以及只读 SSH 远程 Linux 主机监控和浏览器网页控制台。
 
 两部分共用同一套外壳：同一个窗口、侧栏、主题切换、托盘图标和设置弹窗。无需账号、无遥测、不预置默认密码。
+
+
+## 界面截图
+
+| 桌面端 · 服务器总览 | 网页版 · 总览 |
+| --- | --- |
+| ![Vigil 桌面端 · 服务器总览](../../docs/assets/screenshots/desktop-fleet-overview.png) | ![Vigil 网页版 · 总览](../../docs/assets/screenshots/web-overview-dark.png) |
+
+| 网页版 · 实时监控 | 网页版 · 趋势回溯 |
+| --- | --- |
+| ![Vigil 网页版 · 实时监控](../../docs/assets/screenshots/web-realtime-dark.png) | ![Vigil 网页版 · 趋势回溯](../../docs/assets/screenshots/web-trends-dark.png) |
+
+<sub>截图使用合成演示数据（主机名 `demo-server` 与示例进程）。</sub>
 
 ## 功能
 
@@ -75,7 +88,7 @@ Vigil 是基于 [NSGo](https://github.com/nsgo-dev/nsgo) 构建的原生桌面�
 
 ### 桌面端
 
-预编译包发布在 [Releases](https://github.com/nsgo-dev/nsgo-vigil/releases)。从源码构建需要 Go 1.27.5（仓库是 Go workspace，NSGo v0.8.0 通过 `apps/vigil/go.mod` 的 tool 指令锁定）：
+预编译包发布在 [Releases](https://github.com/SmallRob/nsgo-vigil/releases)。从源码构建需要 Go 1.27.5（仓库是 Go workspace，NSGo v0.8.0 通过 `apps/vigil/go.mod` 的 tool 指令锁定）：
 
 ```bash
 go test ./apps/vigil/...

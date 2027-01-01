@@ -4,6 +4,15 @@ All notable changes to Vigil are documented in this file. The format follows [Ke
 
 ## [Unreleased]
 
+### Fixed
+
+- Web dashboard overview trend chart now converts API timestamps from seconds to milliseconds, so the time axis and curve align with actual sample time; bumped the dashboard asset cache-busting query.
+
+### Documentation
+
+- Added screenshot tables (desktop server overview and web dashboard overview, real-time monitor and trends/replay) to the English and Chinese READMEs using synthetic demo data.
+
+
 ## [0.1.0] - 2027-01-01
 
 First public release under the `nsgo-dev` umbrella.

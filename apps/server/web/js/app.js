@@ -503,7 +503,8 @@
         : state.metric === "commit_pct" ? "#ffa23a"
           : state.metric.indexOf("net") === 0 ? "#35c8f0" : "#3ddc97";
 
-    s.data = series.points || [];
+    // API returns Unix timestamps in seconds; ECharts' time axis expects milliseconds.
+    s.data = (series.points || []).map(function (p) { return [p[0] * 1000, p[1]]; });
     s.lineStyle.color = color;
     s.itemStyle.color = color;
     s.areaStyle.color = new echarts.graphic.LinearGradient(0, 0, 0, 1, [
