@@ -1,5 +1,5 @@
 fastapi>=0.110
-uvicorn>=0.27
+uvicorn>=0.58.0
 psutil>=5.9
 # Optional: SSH monitoring of remote Linux hosts (Settings -> Remote hosts)
 paramiko>=3.4
