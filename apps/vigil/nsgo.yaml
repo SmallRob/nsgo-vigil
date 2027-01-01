@@ -1,0 +1,17 @@
+name: Vigil
+id: dev.nsgo.vigil
+version: 0.1.0
+copyright: © 2027 Vigil contributors
+appearance: dark
+
+icon:
+  png: assets/icon.png
+
+dev:
+  target: native
+  hot_reload: false
+
+build:
+  output: dist
+  installers: false
+  targets: [windows_x64, macos_arm64, linux_x64]

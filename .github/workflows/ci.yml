@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows_x64
+          - os: macos-latest
+            target: macos_arm64
+          - os: ubuntu-latest
+            target: linux_x64
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.work
+          cache: false
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l apps/vigil)"
+          if [ -n "$unformatted" ]; then
+            echo "These files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: Vet
+        run: go vet ./apps/vigil/...
+      - name: Test
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a go test ./apps/vigil/...
+          else
+            go test ./apps/vigil/...
+          fi
+      - name: Build (NSGo)
+        working-directory: apps/vigil
+        run: go tool nsgo build -target ${{ matrix.target }}
+
+  server:
+    name: Server (Python ${{ matrix.python }})
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: apps/server/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r apps/server/requirements.txt
+      - name: Compile check
+        working-directory: apps/server
+        run: python -m compileall -q app main.py tests
+      - name: Unit tests
+        working-directory: apps/server
+        env:
+          VIGIL_HOME: ${{ runner.temp }}/vigil-ci
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: DOM id check
+        working-directory: apps/server
+        run: python tests/dom_ids_check.py
+      - name: JavaScript syntax
+        run: |
+          node --check apps/server/web/js/app.js
+          node --check apps/server/web/js/views.js

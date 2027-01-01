@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vigil · 服务器与个人电脑监控</title>
+<link rel="icon" href="data:," />
+<script>
+  // 首屏前应用主题，避免深色闪屏（支持 ?theme=light|dark 直接指定）
+  try {
+    var tm = /[?&]theme=(light|dark)/.exec(location.search || "");
+    var tv = tm ? tm[1] : localStorage.getItem("vigil_theme");
+    if (tm) localStorage.setItem("vigil_theme", tm[1]);
+    if (tv === "light") document.documentElement.setAttribute("data-theme", "light");
+  } catch (e) { /* ignore */ }
+</script>
+<link rel="stylesheet" href="css/app.css?v=20261228-1" />
+<link rel="stylesheet" href="css/views.css?v=20261228-1" />
+<link rel="stylesheet" href="css/theme.css?v=20261228-1" />
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- ===== 标题栏 ===== -->
+  <header class="titlebar pywebview-drag-region">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 32 32" width="24" height="24">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3ddc97"/>
+              <stop offset="100%" stop-color="#2f8fff"/>
+            </linearGradient>
+          </defs>
+          <path d="M16 3 L27 8 v9 c0 7-5 11-11 12 C10 28 5 24 5 17 V8 Z" fill="url(#lg)" opacity="0.95"/>
+          <path d="M11 16 l3.5 3.5 L21 13" stroke="#08101d" stroke-width="2.4" fill="none"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Vigil</h1>
+        <span>服务器与个人电脑监控 · v0.1.0</span>
+      </div>
+    </div>
+
+    <div class="titlebar-right">
+      <select class="host-select" id="hostSelect" title="切换监控主机"></select>
+      <div class="status-pill" id="statusPill">
+        <span class="dot"></span>
+        <span id="statusText">正在连接守护服务…</span>
+      </div>
+      <button class="icon-btn" id="btnSettings" title="设置（智能策略与阈值）">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.55V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1.03H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.54h.09A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1.03 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.46 9v.09a1.7 1.7 0 0 0 1.55 1.04H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.03z"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnTheme" title="切换深色 / 亮色主题" aria-label="切换主题">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.5v2.2M12 19.3v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.4 19.6L6 18M18 6l1.6-1.6"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnLock" title="锁定界面（需管理员密码解锁）" aria-label="锁定界面">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4.5" y="10.5" width="15" height="10" rx="2.4"/>
+          <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>
+          <circle cx="12" cy="15.4" r="1.35"/>
+          <path d="M12 16.7v1.9"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+  <!-- ===== 左侧导航栏 ===== -->
+  <nav class="rail" aria-label="主导航">
+    <button class="rail-item on" data-view="overview" title="总览">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+      <span>总览</span>
+    </button>
+    <button class="rail-item" data-view="realtime" title="实时监控">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></svg>
+      <span>实时监控</span>
+    </button>
+    <button class="rail-item" data-view="replay" title="趋势回溯">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 8v4.4l3 1.8"/></svg>
+      <span>趋势回溯</span>
+    </button>
+    <button class="rail-item" data-view="apps" title="应用时长">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>
+      <span>应用时长</span>
+    </button>
+    <button class="rail-item" data-view="diag" title="系统诊断">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4-3 7-7 8-4-1-7-4-7-8V6z"/><path d="M12 8v4.5M12 15.8h.01"/></svg>
+      <span>系统诊断</span>
+    </button>
+    <div class="rail-spacer"></div>
+    <button class="rail-item" id="railSettings" title="设置">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.55V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1.03H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.54h.09A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1.03 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.46 9v.09a1.7 1.7 0 0 0 1.55 1.04H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.03z"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+
+  <main class="views">
+  <!-- ===== 总览：3 行 2 列对齐网格 ===== -->
+  <div class="view" id="view-overview">
+  <div class="layout">
+
+    <!-- 第 1 行左：实时内存 -->
+    <section class="card gauge-card">
+      <div class="card-head">
+        <h2>实时内存</h2>
+        <p id="gaugeHint">每 2 秒刷新 · 物理内存</p>
+      </div>
+      <div class="gauge-wrap">
+        <svg class="gauge" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#3ddc97"/>
+              <stop offset="100%" stop-color="#2f8fff"/>
+            </linearGradient>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="5" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <circle cx="100" cy="100" r="78" class="ring-track"/>
+          <circle cx="100" cy="100" r="78" class="ring-value" id="ringValue" filter="url(#glow)"/>
+          <circle cx="100" cy="100" r="60" class="ring-inner"/>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-num" id="memPct">--</div>
+          <div class="gauge-label">内存占用</div>
+        </div>
+      </div>
+      <div class="gauge-foot">
+        <div class="gauge-line">可用 <b id="memAvail">--</b> / 总计 <b id="memTotal">--</b></div>
+        <div class="gauge-status good" id="memAdvice">等待采样…</div>
+      </div>
+    </section>
+
+    <!-- 第 1 行右：趋势 -->
+    <section class="card chart-card">
+      <div class="card-head row">
+        <div>
+          <h2 id="chartTitle">内存占用趋势</h2>
+          <p>最近 60 秒采样 · 虚线为预警/深度清理阈值</p>
+        </div>
+        <div class="chart-tools">
+          <div class="seg" id="metricSeg">
+            <button data-metric="mem_pct" class="on">内存</button>
+            <button data-metric="commit_pct">提交</button>
+            <button data-metric="cpu_pct">CPU</button>
+            <button data-metric="disk_pct">磁盘</button>
+            <button data-metric="net_recv_bps">下行</button>
+          </div>
+          <div class="seg" id="windowSeg">
+            <button data-window="15m">15分</button>
+            <button data-window="1h" class="on">1时</button>
+            <button data-window="6h">6时</button>
+            <button data-window="24h">24时</button>
+          </div>
+        </div>
+      </div>
+      <div id="trendChart" class="chart"></div>
+    </section>
+
+    <!-- 第 2 行左：快捷控制 -->
+    <section class="card control-card">
+      <div class="card-head">
+        <h2>快捷控制</h2>
+        <p>自动策略 + 手动操作</p>
+      </div>
+
+      <div class="switch-row" id="guardRow" title="策略详情见右上角设置">
+        <div>
+          <div class="switch-title">自动清理</div>
+          <div class="switch-sub"><span class="mini-dot"></span><span id="guardState">已启用 · 智能分层守护</span></div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="autoGuard" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="btn-stack">
+        <button class="btn btn-warn" id="btnDeep">立即深度清理</button>
+        <button class="btn btn-ok" id="btnLight">轻量回收备用缓存</button>
+        <button class="btn btn-ghost" id="btnLog">打开运行日志</button>
+      </div>
+
+      <div class="rule-box">
+        <div class="rule-line"><span class="k warn">深度清理</span>：占用≥<b id="ruleDeep">95</b>% · 冷却<b id="ruleDeepCd">15</b>分钟</div>
+        <div class="rule-line"><span class="k ok">预测回收</span>：≥<b id="rulePredict">88</b>%急升 · 冷却<b id="ruleLightCd">5</b>分钟</div>
+        <div class="rule-line"><span class="k danger">紧急保护</span>：≥<b id="ruleEmergency">98</b>%且距上次≥<b id="ruleEmergCd">3</b>分钟</div>
+        <div class="rule-line dim">上次手动清理：<b id="lastManual">暂无记录</b></div>
+      </div>
+    </section>
+
+    <!-- 第 2 行右：进程榜 + 系统概览（同行分栏） -->
+    <div class="split-row">
+      <section class="card proc-card">
+        <div class="card-head row">
+          <div>
+            <h2>内存占用最高的进程</h2>
+            <p>按进程名合并工作集 · 每 2 秒刷新</p>
+          </div>
+          <div class="seg" id="procSeg">
+            <button data-sort="mem" class="on">内存</button>
+            <button data-sort="cpu">CPU</button>
+          </div>
+        </div>
+        <div class="proc-list" id="procList"></div>
+      </section>
+
+      <section class="card system-card">
+        <div class="card-head">
+          <h2>系统概览</h2>
+          <p>主机实时负载</p>
+        </div>
+        <div class="mini-grid">
+          <div class="mini-item"><div class="mini-label">CPU</div><div class="mini-val" id="mCpu">--</div>
+            <div class="mini-bar"><i id="barCpu"></i></div></div>
+          <div class="mini-item"><div class="mini-label">提交内存</div><div class="mini-val" id="mCommit">--</div>
+            <div class="mini-bar"><i id="barCommit"></i></div></div>
+          <div class="mini-item"><div class="mini-label">磁盘</div><div class="mini-val" id="mDisk">--</div>
+            <div class="mini-bar"><i id="barDisk"></i></div></div>
+          <div class="mini-item"><div class="mini-label">系统缓存</div><div class="mini-val" id="mCache">--</div>
+            <div class="mini-bar"><i id="barCache"></i></div></div>
+          <div class="mini-item"><div class="mini-label">下行</div><div class="mini-val" id="mNet">--</div>
+            <div class="mini-bar"><i id="barNet"></i></div></div>
+          <div class="mini-item"><div class="mini-label">句柄 / 端口</div><div class="mini-val" id="mHandles">--</div>
+            <div class="mini-bar"><i id="barHandles"></i></div></div>
+        </div>
+        <div class="host-line" id="hostLine">主机信息加载中…</div>
+      </section>
+    </div>
+
+    <!-- 第 3 行左：最近事件 -->
+    <section class="card events-card">
+      <div class="card-head">
+        <h2>最近事件</h2>
+        <p>策略动作 · 自愈记录</p>
+      </div>
+      <div class="event-list" id="eventList"></div>
+    </section>
+
+    <!-- 第 3 行右：应用使用时长 / 监听端口（标签页切换） -->
+    <section class="card tabcard">
+      <div class="card-head row">
+        <div class="tabstrip" id="infoSeg">
+          <button data-pane="pane-apps" class="on">应用使用时长</button>
+          <button data-pane="pane-ports">监听端口</button>
+        </div>
+        <span class="tab-meta" id="infoMeta">今日前台应用累计（分钟）</span>
+      </div>
+      <div class="tabpane" id="pane-apps">
+        <div class="app-current" id="appCurrent">
+          <span class="mini-dot live"></span><span id="appCurrentText">检测中…</span>
+        </div>
+        <div class="app-list" id="appList"></div>
+      </div>
+      <div class="tabpane" id="pane-ports" hidden>
+        <div class="port-list" id="portList"></div>
+      </div>
+    </section>
+
+  </div>
+  </div><!-- /view-overview -->
+
+  <!-- ===== 实时监控 ===== -->
+  <section class="view" id="view-realtime" hidden>
+    <div class="page rt-page">
+      <div class="rt-top">
+        <section class="card rt-chart-card">
+          <div class="card-head row">
+            <div>
+              <h2>最近 60 秒负载</h2>
+              <p id="rtSub">CPU / 内存实时曲线 · 每 2 秒刷新</p>
+            </div>
+            <div class="chart-tools">
+              <span class="live-tag" id="rtLiveTag"><i></i>实时</span>
+              <button class="btn btn-ghost sm" id="rtPause">暂停</button>
+            </div>
+          </div>
+          <div id="rtChart" class="chart"></div>
+        </section>
+        <section class="card rt-core-card">
+          <div class="card-head">
+            <h2>多核负载</h2>
+            <p id="rtCoreMeta">加载中…</p>
+          </div>
+          <div class="core-grid" id="rtCores"></div>
+          <div class="core-foot" id="rtMeta"></div>
+        </section>
+      </div>
+      <section class="card rt-proc-card">
+        <div class="card-head row">
+          <div>
+            <h2>进程实时排行</h2>
+            <p id="rtProcSub">按 CPU 排序 · 每 2 秒刷新</p>
+          </div>
+          <div class="chart-tools">
+            <input class="filter-input" id="rtFilter" placeholder="筛选进程名 / PID" />
+            <div class="seg" id="rtSortSeg">
+              <button data-sort="cpu" class="on">CPU</button>
+              <button data-sort="mem">内存</button>
+              <button data-sort="io_read">读取</button>
+              <button data-sort="io_write">写入</button>
+              <button data-sort="io">综合 IO</button>
+            </div>
+          </div>
+        </div>
+        <div class="data-head rt-cols">
+          <span>#</span><span>进程</span><span>PID</span><span>CPU</span><span>内存</span><span>读取</span><span>写入</span><span>线程</span>
+        </div>
+        <div class="data-list" id="rtProcs"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ===== 趋势回溯 ===== -->
+  <section class="view" id="view-replay" hidden>
+    <div class="page replay-page">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span class="toolbar-label">日期</span>
+          <input type="date" class="date-input" id="rpDay" />
+        </div>
+        <div class="seg" id="rpMetricSeg">
+          <button data-metric="cpu" class="on">CPU</button>
+          <button data-metric="mem">内存</button>
+        </div>
+        <button class="btn btn-ghost sm" id="rpSortBtn">峰值优先</button>
+        <label class="check-label"><input type="checkbox" id="rpOnlySnap" /> 只看有快照</label>
+        <span class="toolbar-spacer"></span>
+        <span class="toolbar-meta" id="rpMeta">加载中…</span>
+        <button class="btn btn-ghost sm" id="rpRefresh">刷新</button>
+      </div>
+      <div class="replay-grid">
+        <section class="card rp-chart-card">
+          <div class="card-head row">
+            <div>
+              <h2>全天分钟曲线</h2>
+              <p id="rpChartSub">均值实线 · 峰值虚线 · 点击分钟查看快照</p>
+            </div>
+          </div>
+          <div id="rpChart" class="chart"></div>
+        </section>
+        <section class="card rp-peak-card">
+          <div class="card-head">
+            <h2>峰值分钟</h2>
+            <p id="rpPeakSub">Top 8</p>
+          </div>
+          <div class="list-scroll" id="rpPeaks"></div>
+        </section>
+        <section class="card rp-min-card">
+          <div class="card-head row">
+            <div>
+              <h2>分钟明细</h2>
+              <p id="rpMinSub">--</p>
+            </div>
+          </div>
+          <div class="data-head rp-min-cols">
+            <span>时间</span><span>CPU 均值</span><span>CPU 峰值</span><span>内存均值</span><span>内存峰值</span><span>快照</span>
+          </div>
+          <div class="data-list" id="rpMinutes"></div>
+        </section>
+        <section class="card rp-snap-card">
+          <div class="card-head row">
+            <div>
+              <h2>回溯快照</h2>
+              <p id="rpSnapSub">选择分钟查看当时进程快照</p>
+            </div>
+          </div>
+          <div class="list-scroll" id="rpSnaps"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 应用时长 ===== -->
+  <section class="view" id="view-apps" hidden>
+    <div class="page apps-page">
+      <div class="toolbar">
+        <div class="seg" id="apRangeSeg">
+          <button data-range="day">今日</button>
+          <button data-range="7d" class="on">近 7 天</button>
+          <button data-range="30d">近 30 天</button>
+          <button data-range="month">本月</button>
+          <button data-range="year">今年</button>
+        </div>
+        <span class="toolbar-spacer"></span>
+        <span class="toolbar-meta" id="apRangeMeta"></span>
+        <a class="btn btn-ghost sm btn-link" id="apExport" href="/api/apps/export.csv?days=30" download>导出 CSV</a>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi"><span class="kpi-label">区间总时长</span><b id="apTotal">--</b><em id="apTotalSub">--</em></div>
+        <div class="kpi"><span class="kpi-label">活跃应用</span><b id="apCount">--</b><em id="apCountSub">--</em></div>
+        <div class="kpi"><span class="kpi-label">日均时长</span><b id="apAvg">--</b><em id="apAvgSub">--</em></div>
+        <div class="kpi kpi-wide"><span class="kpi-label">当前前台</span><b id="apCurrent">--</b><em id="apCurrentSub">--</em></div>
+      </div>
+      <div class="apps-grid">
+        <section class="card ap-rank-card">
+          <div class="card-head row">
+            <div>
+              <h2>应用时长排行</h2>
+              <p>按累计前台时长排序</p>
+            </div>
+            <span class="tab-meta" id="apRankMeta"></span>
+          </div>
+          <div class="list-scroll" id="apRankList"></div>
+        </section>
+        <section class="card ap-hour-card">
+          <div class="card-head">
+            <h2>小时分布</h2>
+            <p id="apHourSub">今日 24 小时前台时长</p>
+          </div>
+          <div id="apHourChart" class="chart chart-sm"></div>
+        </section>
+        <section class="card ap-trend-card">
+          <div class="card-head">
+            <h2>每日趋势</h2>
+            <p>区间内每日累计时长</p>
+          </div>
+          <div id="apTrendChart" class="chart chart-sm"></div>
+        </section>
+        <section class="card ap-cal-card">
+          <div class="card-head row">
+            <div>
+              <h2>52 周活跃日历</h2>
+              <p>每日使用总时长（颜色越深越久）</p>
+            </div>
+            <span class="tab-meta" id="apCalMeta"></span>
+          </div>
+          <div class="heatmap-scroll"><div class="heatmap" id="apCalendar"></div></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 系统诊断 ===== -->
+  <section class="view" id="view-diag" hidden>
+    <div class="page diag-page">
+      <div class="toolbar">
+        <div class="seg" id="dgDaysSeg">
+          <button data-days="3">近 3 天</button>
+          <button data-days="7" class="on">近 7 天</button>
+          <button data-days="30">近 30 天</button>
+        </div>
+        <span class="toolbar-spacer"></span>
+        <span class="toolbar-meta" id="dgMeta">--</span>
+        <button class="btn btn-ghost sm" id="dgRefresh">刷新诊断</button>
+      </div>
+      <div class="diag-grid">
+        <section class="card dg-apps-card">
+          <div class="card-head row">
+            <div>
+              <h2>异常应用</h2>
+              <p>崩溃 / 无响应事件聚合（Windows 应用日志）</p>
+            </div>
+            <span class="tab-meta" id="dgErrMeta"></span>
+          </div>
+          <div class="list-scroll" id="dgAppErrors"></div>
+        </section>
+        <section class="card dg-time-card">
+          <div class="card-head row">
+            <div>
+              <h2>系统事件时间线</h2>
+              <p id="dgTimeSub">开关机 · 睡眠唤醒 · 更新 · Vigil 动作</p>
+            </div>
+            <div class="seg" id="dgFilterSeg">
+              <button data-filter="all" class="on">全部</button>
+              <button data-filter="system">系统</button>
+              <button data-filter="vigil">Vigil</button>
+            </div>
+          </div>
+          <div class="list-scroll" id="dgTimeline"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+  </main><!-- /views -->
+  </div><!-- /workspace -->
+
+  <footer class="statusbar">
+    <span id="footStatus">后端连接中…</span>
+    <span class="spacer"></span>
+    <span id="footHost">--</span>
+    <span id="footDb">SQLite</span>
+  </footer>
+</div>
+
+<!-- ===== 设置浮窗（侧边标签菜单） ===== -->
+<div class="modal-backdrop" id="settingsModal" hidden>
+  <div class="modal modal-split" role="dialog" aria-modal="true" aria-label="设置">
+
+    <!-- 侧边标签 -->
+    <nav class="modal-side">
+      <div class="side-title">设置</div>
+      <button class="side-tab on" data-pane="tab-policy">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M14 7h5v5"/></svg>
+        <span>智能策略</span>
+      </button>
+      <button class="side-tab" data-pane="tab-behavior">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l7 3v6c0 4-3 7-7 8-4-1-7-4-7-8V6z"/><path d="M9.5 12l1.8 1.8L15 10"/></svg>
+        <span>守护行为</span>
+      </button>
+      <button class="side-tab" data-pane="tab-collect">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span>采集与存储</span>
+      </button>
+      <button class="side-tab" data-pane="tab-about">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <span>关于</span>
+      </button>
+    </nav>
+
+    <!-- 内容区 -->
+    <div class="modal-main">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle">智能策略与阈值</div>
+        <button class="icon-btn" id="btnCloseModal" title="关闭">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+               stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <section class="tab-pane on" id="tab-policy">
+          <p class="modal-sub">阈值即时生效，冷却决定自动动作的最小间隔。</p>
+          <div class="slider-grid">
+            <div class="slider-item">
+              <div class="slider-head"><span>深度清理阈值</span><b class="warn" id="valDeep">95%</b></div>
+              <input type="range" id="deepThreshold" min="70" max="99" step="1" value="95" />
+              <div class="slider-note">内存占用超过该值触发深度清理</div>
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>完全清理冷却</span><b class="info" id="valDeepCd">15 分钟</b></div>
+              <input type="range" id="deepCooldown" min="1" max="60" step="1" value="15" />
+              <div class="slider-note">两次深度清理之间的最小间隔</div>
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>预测预警阈值</span><b class="warn" id="valPredict">88%</b></div>
+              <input type="range" id="predictThreshold" min="50" max="99" step="1" value="88" />
+              <div class="slider-note">达到该值进入预警区，准备轻量回收</div>
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>轻量回收冷却</span><b class="ok" id="valLightCd">5 分钟</b></div>
+              <input type="range" id="lightCooldown" min="1" max="60" step="1" value="5" />
+              <div class="slider-note">两次轻量回收之间的最小间隔</div>
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>紧急保护阈值</span><b class="danger" id="valEmergency">98%</b></div>
+              <input type="range" id="emergencyThreshold" min="80" max="100" step="1" value="98" />
+              <div class="slider-note">超过该值立即深度清理，不等冷却</div>
+            </div>
+            <div class="slider-item">
+              <div class="slider-head"><span>紧急清理冷却</span><b class="danger" id="valEmergCd">3 分钟</b></div>
+              <input type="range" id="emergencyCooldown" min="1" max="30" step="1" value="3" />
+              <div class="slider-note">紧急保护连续触发的最小间隔</div>
+            </div>
+          </div>
+          <div class="policy-state-box" id="modalPolicyState">等待策略状态…</div>
+        </section>
+
+        <section class="tab-pane" id="tab-behavior" hidden>
+          <p class="modal-sub">守护动作的触发条件与边界。</p>
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <span class="toggle-text"><b>仅大运行时触发预测清理</b><em>没有前台应用大负载时只观察不动作</em></span>
+              <span class="switch sm"><input type="checkbox" id="predictBusy" checked /><span class="slider"></span></span>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-text"><b>深度清理顺带修剪 Standby 缓存</b><em>需 SeProfileSingleProcessPrivilege 特权</em></span>
+              <span class="switch sm"><input type="checkbox" id="standbyTrim" checked /><span class="slider"></span></span>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-text"><b>采集监听端口快照</b><em>额外记录本机监听端口与所属进程</em></span>
+              <span class="switch sm"><input type="checkbox" id="portsSnapshot" checked /><span class="slider"></span></span>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-text"><b>自动清理总开关</b><em>与左侧「快捷控制」中的开关同步</em></span>
+              <span class="switch sm"><input type="checkbox" id="autoGuardModal" checked /><span class="slider"></span></span>
+            </label>
+          </div>
+          <div class="modal-hint">
+            保护进程内置：sqlservr / w3wp / java / MsMpEng 等。裁剪数据库缓冲池会把 30GB 级热页打回磁盘，
+            代价远大于收益；确需放开可在「采集与存储」里追加。
+          </div>
+        </section>
+
+        <section class="tab-pane" id="tab-collect" hidden>
+          <p class="modal-sub">采样节奏、保留策略与进程保护清单。</p>
+          <div class="field-grid">
+            <label class="field">
+              <span>采样间隔（秒）</span>
+              <input type="number" id="intervalSec" min="1" max="60" step="1" value="2" />
+            </label>
+            <label class="field">
+              <span>CPU 门控（%）</span>
+              <input type="number" id="cpuGate" min="0" max="100" step="1" value="85" />
+            </label>
+            <label class="field">
+              <span>采样保留（天）</span>
+              <input type="number" id="retentionDays" min="1" max="90" step="1" value="7" />
+            </label>
+            <label class="field wide">
+              <span>额外保护进程（逗号分隔）</span>
+              <input type="text" id="protectedProcs" placeholder="例如 myapp.exe,agent-host.exe" />
+            </label>
+            <label class="field wide">
+              <span>管理员密码（锁定界面后解锁用，留空则不修改）</span>
+              <input type="password" id="adminPassword" placeholder="已设置，留空保持不变" autocomplete="new-password" />
+            </label>
+          </div>
+          <div class="modal-hint">
+            CPU 门控：机器本身已满载时推迟清理动作——清理要吃 CPU，满载时再动手只会把负载推得更高。
+            紧急保护不受门控限制。设为 0 表示关闭门控。
+          </div>
+        </section>
+
+        <section class="tab-pane" id="tab-about" hidden>
+          <p class="modal-sub">Vigil · 服务器与个人电脑监控</p>
+          <div class="about-grid">
+            <div class="about-row"><span>版本</span><b id="aboutVersion">v0.1.0</b></div>
+            <div class="about-row"><span>当前主机</span><b id="aboutHost">--</b></div>
+            <div class="about-row"><span>数据存储</span><b>SQLite（WAL）· data\vigil.db</b></div>
+            <div class="about-row"><span>窗口</span><b>系统托盘常驻，不占用任务栏</b></div>
+          </div>
+          <div class="modal-hint">
+            <b>工作集压缩不等于释放内存</b>：被压缩的页进入 Standby List，物理内存读数不会等量下降，
+            真实回收量看「系统缓存」指标的前后差值。<br/>
+            <b>前台应用时长</b>只统计交互式会话；守护进程以 SYSTEM 身份运行时该项为空，其余指标照常。<br/>
+            <b>进程 CPU 百分比</b>首轮为 0，属采样语义（需要两次采样做分母），不是异常。
+          </div>
+        </section>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn btn-ghost sm" id="btnReset">恢复默认值</button>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost sm" id="btnCancel">取消</button>
+        <button class="btn btn-primary sm" id="btnSave">保存并应用</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ===== 追溯详情抽屉 ===== -->
+<div class="backdrop" id="drawerBackdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="详情">
+  <div class="drawer-head">
+    <div class="drawer-title">
+      <h3 id="drawerTitle">回溯快照</h3>
+      <p id="drawerSub">--</p>
+    </div>
+    <button class="icon-btn" id="drawerClose" title="关闭">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+           stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- ===== 锁屏遮罩 ===== -->
+<div class="lock-screen" id="lockScreen" hidden>
+  <div class="lock-card">
+    <div class="lock-badge">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4.5" y="10.5" width="15" height="10" rx="2.4"/>
+        <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>
+        <circle cx="12" cy="15.4" r="1.35"/>
+        <path d="M12 16.7v1.9"/>
+      </svg>
+    </div>
+    <h2>Vigil 已锁定</h2>
+    <p>请输入管理员密码以查看监控内容</p>
+    <form id="lockForm" autocomplete="off">
+      <div class="lock-input-wrap">
+        <input type="password" id="lockPassword" placeholder="管理员密码" autocomplete="current-password" />
+        <button type="button" class="lock-eye" id="lockTogglePwd" title="显示 / 隐藏密码" aria-label="显示或隐藏密码">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+               stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.5 12s3.5-6.2 9.5-6.2S21.5 12 21.5 12s-3.5 6.2-9.5 6.2S2.5 12 2.5 12z"/>
+            <circle cx="12" cy="12" r="2.6"/>
+          </svg>
+        </button>
+      </div>
+      <div class="lock-error" id="lockError" hidden></div>
+      <button type="submit" class="btn btn-primary lock-submit" id="lockSubmit">解 锁</button>
+    </form>
+    <div class="lock-foot">
+      <button type="button" class="lock-link" id="lockThemeBtn">切换深色 / 亮色主题</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 锁定页逻辑独立于主应用：即使主界面未初始化（或已失效）也能解锁
+  (function () {
+    function $(id) { return document.getElementById(id); }
+    function applyThemeLabel() {
+      var light = document.documentElement.getAttribute("data-theme") === "light";
+      var b = $("lockThemeBtn");
+      if (b) b.textContent = light ? "当前：亮色主题 · 切换深色" : "当前：深色主题 · 切换亮色";
+      var t = $("btnTheme");
+      if (t) t.title = light ? "切换为深色主题" : "切换为亮色主题";
+    }
+    applyThemeLabel();
+    var lt = $("lockThemeBtn");
+    if (lt) lt.addEventListener("click", function () {
+      var light = document.documentElement.getAttribute("data-theme") === "light";
+      if (light) document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", "light");
+      try { localStorage.setItem("vigil_theme", light ? "dark" : "light"); } catch (e) { /* ignore */ }
+      applyThemeLabel();
+    });
+    var form = $("lockForm");
+    if (!form) return;
+    var input = $("lockPassword"), err = $("lockError"), btn = $("lockSubmit");
+    function showErr(msg) {
+      err.textContent = msg || "";
+      err.hidden = !msg;
+    }
+    var eye = $("lockTogglePwd");
+    if (eye) eye.addEventListener("click", function () {
+      input.type = input.type === "password" ? "text" : "password";
+      input.focus();
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var pwd = input.value || "";
+      if (!pwd) { showErr("请输入管理员密码"); input.focus(); return; }
+      btn.disabled = true;
+      btn.textContent = "验证中…";
+      showErr("");
+      fetch("/api/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ password: pwd })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.detail || ("HTTP " + r.status));
+          return j;
+        });
+      }).then(function () {
+        location.reload();
+      }).catch(function (ex) {
+        btn.disabled = false;
+        btn.textContent = "解 锁";
+        input.select();
+        showErr(ex.message || "解锁失败");
+      });
+    });
+  })();
+</script>
+
+<script src="vendor/echarts.min.js"></script>
+<script src="js/app.js?v=20261228-1"></script>
+<script src="js/views.js?v=20261228-1"></script>
+</body>
+</html>

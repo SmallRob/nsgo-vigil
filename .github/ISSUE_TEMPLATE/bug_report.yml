@@ -1,0 +1,58 @@
+name: Bug report
+description: Report a problem with the desktop app, server or web dashboard.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Do **not** include passwords, tokens, private hostnames or real IP addresses — replace them with examples. Security issues should follow SECURITY.md instead.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Desktop app — local computer pages
+        - Desktop app — server pages
+        - Server / web dashboard
+        - Remote SSH monitoring
+        - Build or packaging
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Vigil version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11 x64 / macOS 15 arm64 / Ubuntu 24.04 x64"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots (redacted)
+      description: Logs live under $VIGIL_HOME/logs or the desktop config directory's logs folder. Remove secrets before pasting.
+      render: text
+    validations:
+      required: false
